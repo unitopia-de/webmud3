@@ -48,7 +48,7 @@ type EditorPayload = {
  * auf einer anderen Monaco-Version als die Typen hier beschreiben. Der Wert
  * muss zur Abhängigkeit `monaco-editor` in der package.json passen.
  */
-const MONACO_VERSION = '0.57.0';
+const MONACO_VERSION = '0.58.0';
 const MONACO_CDN = `https://cdn.jsdelivr.net/npm/monaco-editor@${MONACO_VERSION}/min/vs`;
 
 /** `loader.config` darf nur vor dem ersten `init()` greifen — einmal genügt. */

@@ -35,5 +35,10 @@
   },
   "dependencies": {
     "@angular/cli": "^22.3.2"
+  },
+  "overrides": {
+    "http-proxy-middleware": "4.2.2",
+    "terser": "5.51.3",
+    "dompurify": "3.5.2"
   }
 }
