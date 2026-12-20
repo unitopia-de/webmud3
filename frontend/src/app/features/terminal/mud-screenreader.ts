@@ -256,6 +256,32 @@ export class MudScreenReaderAnnouncer {
   }
 
   /**
+   * Der Nutzer hat einen Befehl abgeschickt: Wartendes verwerfen und die
+   * Sprech-Uhr freigeben, damit die Antwort auf den NEUEN Befehl sofort
+   * vorgelesen wird.
+   *
+   * Hintergrund (Tester-Fehler „w, w → nichts mehr"): Die Uhr schätzt z. B. für
+   * eine Raumbeschreibung rund 30 s. Tippt der Nutzer vorher weiter, hat
+   * VoiceOver die alte Ansage längst abgebrochen (es liest die getippten
+   * Zeichen), die Uhr hielt die neue Antwort aber bis zum Ablauf stumm zurück.
+   *
+   * Verworfen wird nur, was noch NICHT in der Live-Region steht (Warteschlange
+   * und Bündel-Puffer); alles bleibt im Ausgabe-Verlauf nachlesbar. Die
+   * Live-Region selbst wird nicht angefasst — Entfernen von Knoten lässt
+   * VoiceOver die Region neu lesen.
+   *
+   * No-Op bei ausgeschaltetem „Ausreden lassen" (und ohne Pacing, Classic):
+   * dort gibt es keine Wartezeit, und die erprobten Pfade bleiben unberührt.
+   */
+  public releaseSpeech(): void {
+    if (!this.pacing?.isEnabled()) {
+      return;
+    }
+    this.cancelLiveCoalesce();
+    this.queue?.reset();
+  }
+
+  /**
    * Stops any in-flight announcements and drops the queued backlog.
    */
   public stopAnnouncements(): void {

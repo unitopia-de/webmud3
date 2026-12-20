@@ -728,6 +728,46 @@ describe('MudScreenReaderAnnouncer - „Ausreden lassen"', () => {
     expect(liveRegion.textContent).toContain('kommt später');
   });
 
+  it('releaseSpeech() verwirft den Rückstau und gibt die Uhr frei', () => {
+    announcer.announce('x'.repeat(2000)); // 20 s belegt
+    jest.advanceTimersByTime(200);
+    announcer.announce('alte Ausgabe');
+    jest.advanceTimersByTime(200); // wartet in der Queue
+
+    announcer.releaseSpeech();
+    expect(pacing.remainingMs()).toBe(0);
+
+    // Die Antwort auf den neuen Befehl kommt nach dem Bündelungsfenster.
+    announcer.announce('neue Antwort');
+    jest.advanceTimersByTime(200);
+    expect(liveRegion.textContent).toContain('neue Antwort');
+
+    // Der verworfene Rückstau kommt auch später nicht nach.
+    jest.advanceTimersByTime(60_000);
+    expect(liveRegion.textContent).not.toContain('alte Ausgabe');
+    // Bereits Geschriebenes bleibt stehen (keine Knoten-Entfernung).
+    expect(liveRegion.textContent).toContain('x'.repeat(50));
+  });
+
+  it('releaseSpeech() verwirft auch den noch nicht geschriebenen Bündel-Puffer', () => {
+    announcer.announce('frisch gebündelt'); // liegt noch im 200-ms-Fenster
+    announcer.releaseSpeech();
+    jest.advanceTimersByTime(60_000);
+
+    expect(liveRegion.textContent).toBe('');
+    expect(pacing.remainingMs()).toBe(0);
+  });
+
+  it('releaseSpeech() ist ohne Häkchen ein No-Op', () => {
+    pacing.enabled = false;
+
+    announcer.announce('bleibt erhalten');
+    announcer.releaseSpeech();
+    jest.advanceTimersByTime(200);
+
+    expect(liveRegion.textContent).toBe('bleibt erhalten\n');
+  });
+
   it('verhält sich bei ausgeschaltetem Schalter exakt wie zuvor', () => {
     pacing.enabled = false;
 
@@ -802,6 +842,23 @@ describe('MudScreenReaderAnnouncer - Zusammenspiel mit SpeechPacingService', () 
     // Erst wenn die Raumbeschreibung durch ist, kommt sie dran.
     jest.advanceTimersByTime(30_000);
     expect(liveRegion.textContent).toContain('Ork');
+  });
+
+  it('liest nach einem neuen Befehl sofort die Antwort (Tester-Fehler „w, w")', () => {
+    pacing.setEnabled(true);
+
+    // Erstes „w": Raumbeschreibung belegt die Uhr für fast 30 s.
+    announcer.announce('Du stehst auf einer weiten Lichtung. '.repeat(16));
+    jest.advanceTimersByTime(200);
+    expect(pacing.remainingMs()).toBeGreaterThan(20_000);
+
+    // Zweites „w" wird abgeschickt, kurz danach kommt der neue Raum.
+    jest.advanceTimersByTime(2000);
+    announcer.releaseSpeech();
+    announcer.announce('Du stehst in einem dunklen Wald.');
+    jest.advanceTimersByTime(200);
+
+    expect(liveRegion.textContent).toContain('dunklen Wald');
   });
 
   it('schreibt im Leerlauf ohne jede Verzögerung', () => {

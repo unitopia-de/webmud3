@@ -223,6 +223,11 @@ export class EzShellComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
 
       case 'default':
+        // „Ausreden lassen": Wer einen neuen Befehl schickt, hört der alten
+        // Ausgabe nicht mehr zu (VoiceOver hat sie beim Tippen ohnehin
+        // abgebrochen). Ohne Freigabe hielte die Sprech-Uhr die Antwort bis
+        // zu 30 s stumm zurück — Tester-Fehler „w, w → nichts mehr".
+        this.ezOutput.releaseSpeechForCommand();
         this.mudService.sendMessage(submission.value);
         this.ezOutput.writeLocalEcho(submission.value);
         // Persist the input so the backlog re-injection on the next route

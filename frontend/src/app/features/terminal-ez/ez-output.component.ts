@@ -667,6 +667,16 @@ export class EzOutputComponent implements AfterViewInit, OnDestroy {
     this.rearmStartupPriming(false);
   }
 
+  /**
+   * Die Shell meldet einen abgeschickten Befehl: bei „Ausreden lassen" den
+   * Rückstau verwerfen und die Sprech-Uhr freigeben, damit die Antwort auf den
+   * neuen Befehl sofort gelesen wird (siehe
+   * `MudScreenReaderAnnouncer.releaseSpeech`). Ohne Häkchen ein No-Op.
+   */
+  public releaseSpeechForCommand(): void {
+    this.screenReader?.releaseSpeech();
+  }
+
   public writeLocalEcho(line: string): void {
     if (!this.terminal) return;
     this.terminal.write(`${line}\r\n`);
